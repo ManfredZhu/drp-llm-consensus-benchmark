@@ -590,8 +590,8 @@ def fig3():
                 arrowprops=dict(arrowstyle="-", color=NEU_D, lw=0.5,
                                 shrinkA=0, shrinkB=1))
     ax.text(min(core) * 100 - 1.0, len(order) - 0.55,
-            f"{len(core)}/{len(rates)} models span "
-            f"{max(core)*100-min(core)*100:.0f} pp",
+            f"{len(core)}/{len(rates)} LLMs span "
+            f"{max(core)*100-min(core)*100:.1f} pp",
             fontsize=5, color=BLUE, ha="right", va="center",
             fontweight="bold")
 
@@ -622,7 +622,7 @@ def fig3():
     #   shade = rank」这行配色说明（用户目视后认为它挤在图例下方冗余、要去掉）。
     #留痕：① 该行曾因漏 `transform=ax.transAxes` 被甩到画布最左侧（R40），
     #   修复后又按 §10.2-#33-b 改过措辞；② 本次是**用户主动要求删除**，
-    #   非修复失败 → 颜色规则的说明义务转移到**图注**（Fig.3 图注待写，见执行规划 §10）。
+    #   非修复失败 → 颜色规则的说明义务转移到**图注**（Fig.3 图注待写，见执行规划 §3）。
     #   配色规则本身不变：身份色＝模型，色相＝采集软件家族，明度＝组内排名。
     clean_axes(ax, keep_left=True)
     # 🔴 2026-10-07 用户裁定：a / c 标签**左移 10px**（原统一 DX_PT=−4.5 偏右）。
@@ -911,7 +911,7 @@ def fig3():
 
 
 # ============================================================
-# Fig.4 · 消融：结构化输出约束是承重墙
+# Fig.4 · 消融：结构化输出约束是决定性约束
 # ============================================================
 def fig4():
     M = load()
@@ -1029,7 +1029,7 @@ def fig4():
     ax.set_xlabel("Δ accuracy vs full arm (pp)")
     ax.set_ylim(-0.6, len(ARMS) - 0.4)
     # 0/135 强调
-    ax.annotate("9/9 models, 4 channels:\nno parseable run (0/135)",
+    ax.annotate("9/9 LLMs, 4 channels:\nno parseable run (0/135)",
                 xy=(-84, -0.12), xytext=(-48, 2.05),
                 fontsize=5, color=RED, ha="center", linespacing=1.4,
                 fontweight="bold",
@@ -1043,7 +1043,7 @@ def fig4():
     #   而这句 5pt 文字宽约 60px → **放得下且不压任何数据点/注记**。
     #   故改为面板内 `ax.text`（去掉 title），位置 (−97, 2.95)、斜体以示是注记。
     ax.set_title("")
-    ax.text(-90.6, 2.62, "3 prompt-level arms: |\u0394| \u2264 3 pp",
+    ax.text(-90.6, 2.62, "3 non-output arms: mean |\u0394| < 3 pp",
             fontsize=5.0, color=NEU_D, ha="left", va="center", style="italic")
 
     # 🔴 2026-10-07 用户裁定：a 面板的**彩色点是哪些模型看不出来**，
@@ -1253,7 +1253,7 @@ def fig4():
                     linespacing=1.05)
     ax.set_xlabel("Δ accuracy vs full arm (pp)")
     # 全局说明移到面板底部：顶部整条空间要让给内嵌图例（见下）。
-    ax.text(-5.9, -0.62, "all within |Δ| ≤ 3 pp",
+    ax.text(-5.9, -0.62, "individual LLMs: up to |Δ| = 8.2 pp",
             fontsize=5, color=NEU_D, ha="left", va="bottom",
             fontweight="bold")
     # 🔴 2026-11-02 用户裁定：三项图例从轴下（bbox y=−0.34，距 x 轴约 73 pt）
@@ -1432,11 +1432,11 @@ def fig2():
          # 🔴 2026-10-20 用户裁定：此行拆成两行，把文字整体留在左半边、
          #   右半边让给微图（左文右图）；等号**不跟在行尾**，而是旋转 90°
          #   单独钉在第二、三行之间的左侧（见下方 i == 3 分支）。
-         "Cell-wise tally\nVotes vs designated\ngold answers", BLUE),
+         "Cell-wise tally\nVotes vs designated\nreference answers", BLUE),
         (0.515, 0.380, 0.485, 0.26,
          "Split by vote distribution\nConsensus 98 · contested 7", TEAL),
         (0.000, 0.040, 1.000, 0.25,
-         "9 LLMs × 15 cases × 5 repeats\nA: manual + rules + examples\n"
+         "9 LLMs × 15 cases × 5 repeats\nA: full prompt package\n"
          "B: codebook only\n4 ablation arms", RED),
     ]
     # ---- 框内矢量微图（2026-10-20）--------------------------------------
@@ -1559,10 +1559,9 @@ def fig2():
                         ha="center", va="top", fontsize=3.8,
                         color=GOLD if j == 0 else NEU_D,
                         transform=ax.transAxes, zorder=6)
-            # 最高柱（众数）上方直接标 "Gold standard"：柱高 0.076，
-            # 4 pt 标注占 0.198–0.240，与柱顶留 ~0.9 pt、距框顶 3.8 pt。
-            # 2026-10-20 用户裁定：写全两个词、**首字母大写**、金色（GOLD）。
-            ax.text(bx + s / 2, y + 0.198, "Gold standard", ha="center", va="bottom",
+            # 最高柱（众数）上方直接标 "Reference code"：2026-11-25 按术语表把 Gold standard 统一为 Reference code。
+            # 柱高 0.076，4 pt 标注占 0.198–0.240，与柱顶留 ~0.9 pt、距框顶 3.8 pt。
+            ax.text(bx + s / 2, y + 0.198, "Reference code", ha="center", va="bottom",
                     fontsize=4, color=GOLD, transform=ax.transAxes, zorder=6)
             # 🔴 2026-10-20 用户要求：必须写明这是**举例**并点出 4 个 code 名，
             #   否则读者会以为所有 cell 都固定 4 个候选 code。实测 case 1·P 的
@@ -1784,7 +1783,7 @@ def fig2():
         if gv == 0:
             # 2026-10-21 修：0 票标注移入绘图区、放在条上方，
             #   不再靠 -14…0 的负半轴腾位置（负半轴无数据、易读成负票数）。
-            ax.text(0.8, i + 0.33, f"gold {codes[0]} = 0 votes", ha="left",
+            ax.text(0.8, i + 0.33, f"reference {codes[0]} = 0 votes", ha="left",
                     va="bottom", fontsize=4.5, color=RED, fontweight="bold",
                     zorder=6)
     ax.set_yticks(y); ax.set_yticklabels([])
@@ -1794,7 +1793,7 @@ def fig2():
     #   原 set_title(pad=3) 把标题顶在坐标区上沿，与面板标签 "c" 几乎贴住；
     #   改用与 b 相同的 TITLE_Y / va="center" / 4.7 pt，让标签与标题的间距一致。
     ax.text(0.0, TITLE_Y,
-            "round 2 · 7 contested cells: gold code(s) (circle) vs modal answer (diamond)",
+            "round 2 · 7 contested cells: reference code(s) (circle) vs modal answer (diamond)",
             transform=ax.transAxes, ha="left", va="center",
             fontsize=4.7, color=NEU_D, zorder=6)
     ax.set_ylim(-0.7, len(rows) - 0.3)
@@ -1856,7 +1855,7 @@ def fig2():
             transform=ax.transAxes, ha="left", va="center",
             fontsize=4.7, color=NEU_D, zorder=6)
     # 注释放在 C/I 两条短柱右侧、C 与 I 之间的空隙；箭头指向两条短柱之间
-    ax.annotate("C and I: hardest for\nmodels as well",
+    ax.annotate("C and I: hardest for\nLLMs as well",
                 xy=(0.20, 3.5), xytext=(0.255, 3.5),
                 ha="left", va="center", fontsize=5, color=RED, linespacing=1.35,
                 fontweight="bold",
@@ -1930,6 +1929,8 @@ def fig9():
         _DL.append([b - a, b, col])
         _AL.append((a, _SHORT9.get(k, k), col))
     # Δ 标签统一绘制：值相近者（如 +1.0 与 −1.0）纵向错开，防止叠印
+    # 2026-12-03 用户裁定：与 Fig.6d 一致，差值直接写成百分比（如 −10.2%），
+    #   不再用裸数值或「个百分点」；正负号保留，表示 B 相对 A 的方向。
     # 简易防重叠布局：自上而下扫描，若与上一个标签的间距不足则下压
     _DL.sort(key=lambda r: r[1], reverse=True)
     _MIN_GAP = 2.2          # 数据单位，约等于 5pt 字号的一行高度
@@ -1937,7 +1938,7 @@ def fig9():
     for d, yy, col in _DL:
         ty = yy if _last_y is None else min(yy, _last_y - _MIN_GAP)
         _last_y = ty
-        ax.annotate(f"{d:+.1f}", (1.0, yy), xytext=(1.46, ty),
+        ax.annotate(f"{d:+.1f}%", (1.0, yy), xytext=(1.46, ty),
                     textcoords="data", fontsize=5, color=col,
                     va="center", ha="left", fontweight="bold",
                     arrowprops=dict(arrowstyle="-", color=col, lw=0.45,
@@ -1976,8 +1977,9 @@ def fig9():
     _DY9 = 4.0 - 3 * 72 / 25.4       # 2026-11-02 用户裁定：a/b/c 标识下移 3 mm
     panel_label(ax, "a", dx_pt=_dxa, dy_pt=_DY9)
 
-    # ---------- b · 效率：仅三模型可比 ----------
-    ax = fig.add_axes(_POS9["b"]); axB = ax
+    # ---------- c · 效率：仅三模型可比 ----------
+    # 2026-12-03 用户裁定：与正文顺序对齐，面板 b/c 对调，效率图移到右侧 c。
+    ax = fig.add_axes(_POS9["c"]); axC = ax
     COMP = ["deepseek-v4.1-flash", "glm-5.3-flash", "hy4-preview"]
     names, vals, cols = [], [], []
     for k in COMP:
@@ -1995,20 +1997,21 @@ def fig9():
         _t.set_color(chan_color(_k))
     ax.set_ylabel("Median latency (s)")
     ax.set_ylim(0, max(vals) * 1.28)
-    # 2026-11-02 用户裁定：显示 b 面板纵轴线。
+    # 2026-11-02 用户裁定：显示 c 面板纵轴线。
     clean_axes(ax, keep_left=True)
-    # b 标识左缘对齐本面板 y 轴标题
+    # c 标识左缘对齐本面板 y 轴标题
     fig.canvas.draw()
-    _r9b = fig.canvas.get_renderer()
-    _dxb = (ax.yaxis.label.get_window_extent(_r9b).x0 -
-            ax.get_window_extent(_r9b).x0) / fig.dpi * 72
-    panel_label(ax, "b", dx_pt=_dxb, dy_pt=_DY9)
+    _r9c = fig.canvas.get_renderer()
+    _dxc = (ax.yaxis.label.get_window_extent(_r9c).x0 -
+            ax.get_window_extent(_r9c).x0) / fig.dpi * 72
+    panel_label(ax, "c", dx_pt=_dxc, dy_pt=_DY9)
 
-    # ---------- c · 采集软件与防污染保证分档 ----------
+    # ---------- b · 采集软件与防污染保证分档 ----------
+    # 2026-12-03 用户裁定：渠道与防污染说明移到中间面板 b，正文先讲数据来路再讲可比延迟。
     # v1.23：由「4 类渠道」改为「3 个采集软件 + 两档保证」。
-    # 关键信息：WorkBuddy 是协议层设计保证，另两个软件是事后审计的验证保证——
-    # 两者都零污染，但证据强度不同，方法学须分开陈述。
-    ax = fig.add_axes(_POS9["c"]); axC = ax; ax.axis("off")
+    # 关键信息：WorkBuddy 与 Qoder CN 是协议层设计保证（Qoder 另有会话日志断言），
+    # OpenCode 是事后审计的验证保证——三者都零污染，但证据形式不同，方法学须分开陈述。
+    ax = fig.add_axes(_POS9["b"]); axB = ax; ax.axis("off")
     ax.set_xlim(0, 1); ax.set_ylim(0, 1)
     # ⚠️ 软件色块用 `pal.sw_color` —— 与该软件下模型的**身份色同源同族**
     #（统一原则：读者看到蓝块就该知道里面那几个模型也是蓝的）。
@@ -2017,19 +2020,20 @@ def fig9():
     #   + Ling 171），原写 440 只算了前两个模型，与 1980 总数对不上。
     SW = [("WorkBuddy", 5, "1100 runs", pal.sw_color("WorkBuddy"), "design"),
           ("OpenCode", 3, "611 runs", pal.sw_color("OpenCode"), "audit"),
-          ("Qoder", 1, "220 runs", pal.sw_color("Qoder"), "audit")]
+          ("Qoder CN", 1, "220 runs", pal.sw_color("Qoder"), "protocol")]
     # 2026-11-02 用户裁定：色块换成各工具自身图标；行距拉开、红框压缩，
     #   让上部有更多空间展示工具与模型数；行间加细线形成结构化清单。
-    # 红框下缘与 b 面板 DeepSeek 刻度行的底边对齐（换算到 c 轴坐标）
+    # 红框下缘与 c 面板 DeepSeek 刻度行的底边对齐（换算到 b 轴坐标）
     fig.canvas.draw()
-    _r9c = fig.canvas.get_renderer()
-    _bt9 = next(t for t in axB.get_xticklabels()
+    _r9b = fig.canvas.get_renderer()
+    _bt9 = next(t for t in axC.get_xticklabels()
                 if "DeepSeek-V4.1-Flash" in t.get_text())
-    _cbb9 = ax.get_window_extent(_r9c)
-    _box_bottom = (_bt9.get_window_extent(_r9c).y0 - _cbb9.y0) / _cbb9.height
+    _cbb9 = ax.get_window_extent(_r9b)
+    _box_bottom = (_bt9.get_window_extent(_r9b).y0 - _cbb9.y0) / _cbb9.height
     y = 0.93
     for nm, n, runs, col, kind in SW:
-        draw_icon_png(ax, nm, 0.0, y, 0, anchor="left", va="center",
+        icon_nm = "Qoder" if nm == "Qoder CN" else nm
+        draw_icon_png(ax, icon_nm, 0.0, y, 0, anchor="left", va="center",
                       pixels=12, defer=True)
         ax.text(0.10, y, nm, fontsize=5, color=INK,
                 va="center", transform=ax.transAxes, fontweight="bold")
@@ -2037,7 +2041,8 @@ def fig9():
                 color=NEU_D, va="center", ha="right", transform=ax.transAxes)
         ax.text(0.10, y - 0.105,
                 "tools disabled in protocol layer" if kind == "design"
-                else "post-hoc tool-path audit",
+                else ("tools disabled; session-log checks" if kind == "protocol"
+                      else "post-hoc tool-path audit"),
                 fontsize=5.0, color=col, va="center",
                 transform=ax.transAxes, style="italic")
         ax.plot([0.0, 1.0], [y - 0.13, y - 0.13], color=NEU_L, lw=0.35,
@@ -2050,15 +2055,15 @@ def fig9():
             ha="center", va="center", fontsize=4.8, color=RED,
             fontweight="bold", transform=ax.transAxes, linespacing=1.3,
             clip_on=False)
-    panel_label(ax, "c", dx=-0.145, dy=1.10, dy_pt=_DY9)
-    # a/b 标识各自对齐本面板 y 轴标题，不再与 c 共用偏移列。
+    panel_label(ax, "b", dx=-0.145, dy=1.10, dy_pt=_DY9)
+    # a/c 标识各自对齐本面板 y 轴标题，b 用固定偏移列。
     # 手动 add_axes 后需显式声明单行组；两缝有意不等宽（2 mm / 3 mm）。
     save_pub(fig, "Fig9_conditions_and_efficiency", alignment=True,
              panel_ids={axA: "a", axB: "b", axC: "c"},
              row_groups=[["a", "b", "c"]],
              exemptions=[
-                 {"panels": ["a", "b"], "checks": ["panel-label"],
-                  "reason": "a/b 标识对齐各自 y 轴标题（用户 2026-11-02）"},
+                 {"panels": ["a", "c"], "checks": ["panel-label"],
+                  "reason": "a/c 标识对齐各自 y 轴标题（用户 2026-11-02；b/c 对调后改列）"},
                  {"panels": ["a", "b", "c"], "checks": ["horizontal-gutter"],
                   "reason": "用户指定 a–b 缩 2 mm、b–c 累计缩 5 mm；两缝有意不等宽"},
              ])
@@ -2107,16 +2112,25 @@ def fig5():
     ax.annotate("", xy=(1, vals[1]), xytext=(0, vals[0]),
                 arrowprops=dict(arrowstyle="-", color=NEU_D, lw=0.6,
                                 ls=(0, (2.5, 1.5))))
-    ax.text(0.5, max(vals) + 1.2, f"+{vals[0]-vals[1]:.1f} pp",
-            ha="center", va="bottom", fontsize=6.4, color=NEU_D,
-            fontweight="bold")
+    # 2026-12-02 用户裁定：与 Fig.6d 一致，差值写法由 "+2.9 pp" 改为
+    #   生物医药领域惯用的「改变 2.9%」（"change by 2.9%"）——直接显示为百分比。
+    # 2026-12-02 二次裁定：字号 6.4→5.4、去粗体，与面板内顶标题（5.4）一致；
+    #   标注从柱顶上方（max+1.2=93.97，离虚线中点 2.66）下移到虚线中点上方
+    #   （中点 91.31 + 0.7 = 92.01）。文字底 92.01 高于虚线在文字左端 x≈0.35
+    #   处的 91.75，故贴近而不压线。
+    # 2026-12-02 三次裁定：短句再右移 4 pt（用户给定 3–5 pt 区间取中）。
+    #   同样按面板实际宽度换算，不写死 x。
+    _a_ax_w_pt = ax.get_position().width * fig.get_size_inches()[0] * 72.0
+    ax.text(0.5 + 4.0 / _a_ax_w_pt, (vals[0] + vals[1]) / 2 + 0.7,
+            f"change by {vals[0]-vals[1]:.1f}%",
+            ha="center", va="bottom", fontsize=5.4, color=NEU_D)
     ax.set_xticks(xs)
     ax.set_xticklabels(labels, fontsize=5.6)
     ax.set_ylim(84, 96)
     ax.set_ylabel("Pairwise agreement on consensus cells (%)")
     # 2026-11-02 用户裁定：顶标题不再挂在轴上方（与 a 标识太近），
-    #   移入面板内、放到 "+2.9 pp" 正上方（x=0.5, y=95.2）。
-    ax.text(0.5, 95.2, "9 models × 98 cells × 36 model pairs",
+    #   移入面板内、放到差值标注正上方（x=0.5, y=95.2）。
+    ax.text(0.5, 95.2, "9 LLMs × 98 cells × 36 LLM pairs",
             ha="center", va="bottom", fontsize=5.4, color=NEU_D)
     # 2026-11-02 用户裁定：显示 a 面板的左侧纵轴线。
     clean_axes(ax, keep_left=True)
@@ -2145,7 +2159,7 @@ def fig5():
     ax.set_yticks(y)
     ax.set_yticklabels([DIMLAB[d] for d in DIMS], fontsize=5.0)
     ax.set_xlim(0.5, 1.10)
-    ax.set_xlabel("Fleiss \u03ba (9 raters = 9 model modes)")
+    ax.set_xlabel("Fleiss \u03ba (9 raters = 9 LLM modes)")
     ax.set_ylim(6.7, -0.75)          # 顶部留白给"7/7"标注
     ax.legend(loc="upper left", bbox_to_anchor=(0.0, 1.0), ncol=2,
               handlelength=0.9, handletextpad=0.4, fontsize=5,
@@ -2199,8 +2213,8 @@ def fig5():
         xs_l = np.linspace(min(x1), max(x1), 20)
         ax.plot(xs_l, k_ * xs_l + b_, color=NEU_M, lw=0.6, ls=(0, (3, 2)),
                 zorder=1)
-    ax.set_xlabel("Mean accuracy across 9 models (%)")
-    ax.set_ylabel("Fleiss \u03ba (A group)")
+    ax.set_xlabel("Mean accuracy across 9 LLMs (%)")
+    ax.set_ylabel("Fleiss \u03ba (full arm)")
     # 2026-11-02 用户裁定：标题从轴上方移入面板左上空白区（两行、左对齐）
     ax.text(0.02, 0.98, "the two metrics agree on which\ndimensions are hard",
             transform=ax.transAxes, ha="left", va="top", fontsize=5.2,

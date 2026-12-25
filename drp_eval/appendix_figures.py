@@ -134,11 +134,11 @@ def e3_candidates():
     c2 = [r["n_answers"] for r in ROWS2]
     bins = np.arange(1, max(max(c1), max(c2)) + 2) - 0.5
     fig, ax = plt.subplots(figsize=(HALF, 55 * MM))
-    ax.hist([c1, c2], bins=bins, label=["Batch 1 (139 raters)", "Batch 2 (46 raters)"],
+    ax.hist([c1, c2], bins=bins, label=["Round 1 (139 raters)", "Round 2 (46 raters)"],
             color=[P_BLUE, P_RED], alpha=0.85, rwidth=0.8)
     ax.set_xlabel("Distinct candidate codes per cell", fontsize=5)
     ax.set_ylabel("Cells", fontsize=5)
-    ax.set_title("Candidate-code diversity per cell\n(batch 1 vs batch 2)", fontsize=6,
+    ax.set_title("Candidate-code diversity per cell\n(round 1 vs round 2)", fontsize=6,
                  loc="left", pad=5)
     ax.legend(frameon=False, fontsize=5)
     mp.clean_axes(ax, keep_left=True)
@@ -152,12 +152,12 @@ def e4_contested_cases():
     xs = np.arange(1, max(CASES1) + 1)
     fig, ax = plt.subplots(figsize=(HALF, 55 * MM))
     ax.bar(xs - 0.2, [c1.get(x, 0) for x in xs], width=0.4,
-           color=P_BLUE, label="Batch 1 (28 contested)")
+           color=P_BLUE, label="Round 1 (28 contested)")
     ax.bar(xs + 0.2, [c2.get(x, 0) for x in xs], width=0.4,
-           color=P_RED, label="Batch 2 (7 contested)")
+           color=P_RED, label="Round 2 (7 contested)")
     ax.set_xticks(xs); ax.set_xticklabels([str(x) for x in xs], fontsize=4.2)
     ax.set_xlabel("Case", fontsize=5); ax.set_ylabel("Contested cells", fontsize=5)
-    ax.set_title("Contested cells by case\n(batch 1 vs batch 2)", fontsize=6,
+    ax.set_title("Contested cells by case\n(round 1 vs round 2)", fontsize=6,
                  loc="left", pad=5)
     ax.legend(frameon=False, fontsize=5)
     mp.clean_axes(ax, keep_left=True)
@@ -174,17 +174,17 @@ def e5_low_kappa():
         col = P_RED if dim == "C" else P_ORANGE
         ax.plot([0, k], [yi, yi], color=col, lw=0.7, zorder=2)
         ax.plot(k, yi, "o", ms=3.2, color=col, zorder=3)
-        ax.text(k - 0.001, yi, f"{code} · b{batch} · n={ncase}", ha="right", va="center",
+        ax.text(k - 0.001, yi, f"{code} · R{batch} · n={ncase}", ha="right", va="center",
                 fontsize=4.2, color=mp.INK)
     ax.axvline(0, color=mp.INK, lw=0.6)
     ax.set_ylim(-0.8, len(rows) - 0.2)
     ax.set_xlim(min(r[0] for r in rows) - 0.012, 0.002)
     ax.set_yticks([])
-    ax.set_xlabel("Fleiss κ (sub-code)", fontsize=5)
-    ax.set_title("Lowest-κ 30 of 111 C/I sub-codes\nC = red, I = orange",
+    ax.set_xlabel("Fleiss κ", fontsize=5)
+    ax.set_title("Lowest-κ 30 of 111 C/I candidate codes\nC = red, I = orange",
                  fontsize=6, loc="left", pad=5)
     mp.clean_axes(ax, keep_left=True)
-    save(fig, "E05", "low_kappa_subcodes", "Lowest-κ sub-codes (bottom 30)",
+    save(fig, "E05", "low_kappa_subcodes", "Lowest-κ candidate codes (30 of 111)",
          "data/v2_evidence.json low_kappa_rows")
 
 
@@ -197,13 +197,13 @@ def e6_low_kappa_panorama():
         ax.scatter([r[0] for r in rr], [r[4] for r in rr], s=10, color=col,
                    alpha=0.55, edgecolor="white", linewidth=0.2, label=f"{dim} (n={len(rr)})")
     ax.axvline(0, color=mp.INK, lw=0.5)
-    ax.set_xlabel("Fleiss κ (sub-code)", fontsize=5)
+    ax.set_xlabel("Fleiss κ", fontsize=5)
     ax.set_ylabel("Cases selecting code", fontsize=5)
-    ax.set_title("C/I sub-code κ landscape (111)\nC=71, I=40; 64 with κ≤0.10", fontsize=6,
+    ax.set_title("Distribution of κ across 111 C/I candidate codes\nC=71, I=40; 64 with κ≤0.10", fontsize=6,
                  loc="left", pad=5)
     ax.legend(frameon=False, fontsize=5)
     mp.clean_axes(ax, keep_left=True)
-    save(fig, "E06", "low_kappa_panorama", "C/I sub-code κ landscape (111)",
+    save(fig, "E06", "low_kappa_panorama", "Distribution of κ across 111 C/I candidate codes",
          "data/v2_evidence.json low_kappa_rows")
 
 
@@ -212,15 +212,15 @@ def e7_valid_raters():
     med1 = [float(np.median([r["n_valid"] for r in ROWS1 if r["dim"] == d])) for d in DIMS]
     med2 = [float(np.median([r["n_valid"] for r in ROWS2 if r["dim"] == d])) for d in DIMS]
     pos = np.arange(len(DIMS))
-    ax.bar(pos - 0.19, med1, width=0.36, color=P_BLUE, label="Batch 1")
-    ax.bar(pos + 0.19, med2, width=0.36, color=P_RED, label="Batch 2")
+    ax.bar(pos - 0.19, med1, width=0.36, color=P_BLUE, label="Round 1")
+    ax.bar(pos + 0.19, med2, width=0.36, color=P_RED, label="Round 2")
     for i, (a, b) in enumerate(zip(med1, med2)):
         ax.text(i - 0.19, a + 1.5, f"{a:.0f}", ha="center", va="bottom", fontsize=4.6)
         ax.text(i + 0.19, b + 1.5, f"{b:.0f}", ha="center", va="bottom", fontsize=4.6)
     ax.set_xticks(pos); ax.set_xticklabels(DIMS, fontsize=5)
     ax.set_ylim(0, 155)
     ax.set_ylabel("Median valid raters per cell", fontsize=5)
-    ax.set_title("Valid raters per cell\n(batch 1 blue · batch 2 red)", fontsize=6,
+    ax.set_title("Valid raters per cell\n(round 1 blue · round 2 red)", fontsize=6,
                  loc="left", pad=5)
     ax.legend(frameon=False, fontsize=5, loc="upper center",
               bbox_to_anchor=(0.5, -0.17), ncol=2)
@@ -238,10 +238,10 @@ def e8_v2_strength():
         ax.text(i, v + 0.15, str(v), ha="center", va="bottom", fontsize=6,
                 color=mp.INK, fontweight="bold")
     ax.set_ylabel("Recommendations", fontsize=5)
-    ax.set_title("V2 revision recommendations by evidence strength\n(13 items total)",
+    ax.set_title("V2 revision recommendations by evidence tier\n(13 items total)",
                  fontsize=6, loc="left", pad=5)
     mp.clean_axes(ax, keep_left=True)
-    save(fig, "E08", "v2_evidence_strength", "V2 recommendations by evidence strength",
+    save(fig, "E08", "v2_evidence_strength", "V2 recommendations by evidence tier",
          "产出物/V2修订建议清单.md §1")
 
 
@@ -323,7 +323,7 @@ def e18_shape():
             ("−checklist", "ablation__{m}__minus_check.jsonl"),
             ("−follow-up", "ablation__{m}__minus_followup.jsonl"),
             ("−output", "ablation__{m}__minus_output.jsonl"),
-            ("PCNE", "pcne__{m}.jsonl")]
+            ("External\ncodebook", "pcne__{m}.jsonl")]
     labels, ra, rb, ns = [], [], [], []
     for lab, pat in arms:
         na = nb = n = 0
@@ -338,20 +338,20 @@ def e18_shape():
             ra.append(100 * na / n); rb.append(100 * nb / n)
     x = np.arange(len(labels))
     fig, ax = plt.subplots(figsize=(HALF, 60 * MM))
-    ax.bar(x - 0.19, ra, width=0.36, color=P_BLUE, label="Ruler A: Chinese <5%")
-    ax.bar(x + 0.19, rb, width=0.36, color=P_TEAL, label="Ruler B: <300 chars OR Chinese <5%")
+    ax.bar(x - 0.19, ra, width=0.36, color=P_BLUE, label="Criterion A: Chinese <5%")
+    ax.bar(x + 0.19, rb, width=0.36, color=P_TEAL, label="Criterion B: <300 chars OR Chinese <5%")
     for i, (a, b, n) in enumerate(zip(ra, rb, ns)):
         ax.text(i - 0.19, a + 1.2, f"{a:.1f}", ha="center", va="bottom", fontsize=4.2)
         ax.text(i + 0.19, b + 1.2, f"{b:.1f}", ha="center", va="bottom", fontsize=4.2)
     ax.set_xticks(x)
     ax.set_xticklabels([f"{lab}\n(n={nn})" for lab, nn in zip(labels, ns)], fontsize=4.4)
-    ax.set_ylabel("Degenerate sessions (%)", fontsize=5)
+    ax.set_ylabel("Sessions with shape degeneration (%)", fontsize=5)
     ax.set_ylim(0, 108)
-    ax.set_title("Shape degeneration across 1980 sessions\n"
+    ax.set_title("Shape degeneration across 1,980 sessions\n"
                  "−output is parse-fail by design", fontsize=6, loc="left", pad=5)
     ax.legend(frameon=False, fontsize=4.6, loc="upper right")
     mp.clean_axes(ax, keep_left=True)
-    save(fig, "E18", "shape_degeneration", "Shape degeneration across 1980 sessions",
+    save(fig, "E18", "shape_degeneration", "Shape degeneration across 1,980 sessions",
          "runs/*.jsonl via shape_audit.audit")
 
 
@@ -383,9 +383,9 @@ def e19_ablation_parse():
 
 def main():
     e1_e2_map(ROWS1, CASES1, "E01", "consensus_map_batch1",
-               "Batch 1 · consensus map", "matrix_batch1.json + gold_batch1.json")
+               "Round 1 · consensus map", "matrix_batch1.json + gold_batch1.json")
     e1_e2_map(ROWS2, CASES2, "E02", "consensus_map_batch2",
-               "Batch 2 · consensus map", "matrix_batch2.json + gold_batch2.json")
+               "Round 2 · consensus map", "matrix_batch2.json + gold_batch2.json")
     e3_candidates()
     e4_contested_cases()
     e5_low_kappa()

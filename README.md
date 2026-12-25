@@ -1,7 +1,7 @@
 # Data and code for: Benchmarking nine large language models against
 # human consensus for drug-related problem coding
 
-Version 1.1.1 · released 2026-11-04
+Version 1.1.2 · released 2026-12-25
 
 This deposit contains the model outputs, the human rating tallies and the
 analysis code behind every number reported in the manuscript. All reported
@@ -10,7 +10,7 @@ model credentials are required.
 
 ## What the study measured
 
-Nine large language models from eight vendors coded 15 clinical vignettes for
+Nine large language models from eight vendors coded 15 de-identified clinical cases for
 drug-related problems (DRPs) under two prompt conditions: arm A, with the
 codebook, the workflow and worked examples; arm B, with the codebook only.
 Each model answered each case five times, giving 1,980 sessions in total,
@@ -64,7 +64,7 @@ and `pcne__<model>`; variants are `minus_examples`, `minus_check`,
 | Field | Meaning |
 |---|---|
 | `run_id` | Unique session identifier: arm, model, case and repetition |
-| `case_id` | Case number, 1–15 (the same vignettes throughout) |
+| `case_id` | Case number, 1–15 (the same cases throughout) |
 | `repetition` | 1–5 in arms A and B; 1 in the ablation and PCNE arms |
 | `raw_output` | Verbatim model output, unedited (3.3 MB in total) |
 | `parsed_codes` | Codes extracted from the output, by dimension: `P, E1, E2, C, I, A, O` |
@@ -78,7 +78,7 @@ and `pcne__<model>`; variants are `minus_examples`, `minus_check`,
 
 | File | Contents |
 |---|---|
-| `cases.json` | The 35 vignettes, each with the Chinese original (`narrative_zh`) and an English translation (`narrative_en`), plus batch, gold label, setting, number of DRPs and the dual-DRP flag |
+| `cases.json` | The 35 de-identified clinical cases, each with the Chinese original (`narrative_zh`) and an English translation (`narrative_en`), plus batch, gold label, setting, number of DRPs and the dual-DRP flag |
 | `matrix_batch1.json`, `matrix_batch2.json` | Rater-by-cell answers; one record per rater, case and dimension. Rater labels are pseudonyms |
 | `cells_batch1.json`, `cells_batch2.json` | Per-cell tallies: valid raters, required k, threshold, reference codes, vote counts, distinct answers |
 | `gold_batch1.json`, `gold_batch2.json` | Reference code set per case and dimension |
@@ -128,15 +128,20 @@ provided in full alongside this file.
 
 ## Ethics and privacy
 
-The cases are constructed vignettes: each reproduces a situation that occurs in
-routine pharmacy practice, but the narratives were written for this study and do
-not derive from, or correspond to, any individual patient. No patient was
-involved, no clinical record was accessed, and no patient-identifiable
-information is present in this deposit. The authors confirm that no ethics
-approval was required under institutional and national regulations. Pharmacists
-took part voluntarily and are identified only by pseudonymous labels.
+The cases are de-identified clinical cases collected retrospectively from routine
+pharmacy practice at Tongren Hospital under a study protocol approved by the
+Ethics Committee of Shanghai Tongren Hospital (approval no. 2018-016,
+10 July 2018). Patients provided written informed consent for the collection and
+use of their case data. All identifying information was removed before the cases
+entered the analysis, and the collection and use of the cases were conducted in
+accordance with the Declaration of Helsinki. The present evaluation is a
+retrospective secondary analysis of these de-identified narratives and the
+archived rating records; it involved no new case collection, no patient contact
+and no intervention. No patient-identifiable information is present in this
+deposit. Pharmacists took part voluntarily and are identified only by
+pseudonymous labels.
 
-Both language versions of every vignette are included, so that the benchmark can
+Both language versions of every case are included, so that the benchmark can
 be extended to new models. The English text is a translation of the Chinese
 original; where the source contains an apparent clinical slip the translation
 preserves it rather than correcting it, and the Chinese text remains

@@ -188,11 +188,11 @@ def fig6(D, M, save_pub, panel_label, clean_axes, chan_color, short):
                     color=INK)
     ax.set_xticks(xs)
     ax.set_xticklabels([str(k) for k in sorted(dist)], fontsize=5)
-    ax.set_xlabel("Models with all 5 repeats correct (out of 9)")
+    ax.set_xlabel("LLMs with all 5 repeats correct (out of 9)")
     ax.set_ylabel("Consensus cells (count)")
     ax.set_ylim(0, max(dist.values()) * 1.16)
-    _c_txt = (f"most cells are easy for almost every model\n"
-              f"but {dist.get(0,0)} cells defeat all nine")
+    _c_txt = (f"most cells are easy for almost every LLM\n"
+              f"but all nine LLMs fail on {dist.get(0,0)} cells")
     _c_title = ax.set_title(_c_txt, fontsize=5.0, color=NEU_D, pad=5,
                             loc="left", linespacing=1.35)
     # 2026-11-02 用户裁定：两行文字整体下移 8 mm（8 mm = 8/25.4 in）。
@@ -202,7 +202,12 @@ def fig6(D, M, save_pub, panel_label, clean_axes, chan_color, short):
     _bb = ax.get_window_extent(_r)
     _c_top = (_tb.y1 - 8 * fig.dpi / 25.4 - _bb.y0) / _bb.height
     ax.set_title("", loc="left")
-    ax.text(0.0, _c_top, _c_txt, transform=ax.transAxes, ha="left", va="top",
+    # 2026-12-02 用户裁定：两行说明文字往右移约 30 pt，脱离左纵轴线。
+    #   x 用 transAxes 比例（0–1），故按面板实际宽度（pt）把 30 pt 换算成比例；
+    #   不用写死 0.155——面板宽度若再调整，位移量会自动保持 30 pt。
+    _c_ax_w_pt = ax.get_position().width * fig.get_size_inches()[0] * 72.0
+    _c_x = 30.0 / _c_ax_w_pt
+    ax.text(_c_x, _c_top, _c_txt, transform=ax.transAxes, ha="left", va="top",
             fontsize=5.0, color=NEU_D, linespacing=1.35)
     # 2026-11-02 用户裁定：显示 c 面板纵轴线。
     clean_axes(ax, keep_left=True)
@@ -215,7 +220,7 @@ def fig6(D, M, save_pub, panel_label, clean_axes, chan_color, short):
     #   包含口径仅对多选维放宽，Δ 的分子 = err_summary.loose_gain_records。
     loose = D["err_summary"]["loose_gain_records"]
     bars = [("strict set equality\n(main reading)", 82.5, INK),
-            ("gold code included\n(sensitivity)", 85.7, NEU_M)]
+            ("reference code included\n(sensitivity)", 85.7, NEU_M)]
     # 🔴 数值标签画在**柱内右端**（va/ha 反过来），不放在柱外（2026-10-07 修 FAIL）：
     #   柱外侧 +0.4 处正好落在annotate 引线的箭杆上（PDF 里一条 18x23pt 的
     #   灰色 stroked path）→ 判 text-stroke。柱内白字既避开线又更易读。
@@ -227,7 +232,11 @@ def fig6(D, M, save_pub, panel_label, clean_axes, chan_color, short):
     ax.set_yticklabels([b[0] for b in bars], fontsize=5)
     ax.set_xlim(78, 90)
     ax.set_xlabel("Accuracy on consensus cells (%)")
-    ax.annotate(f"+3.2 pp = {loose} records answered correctly\nbut carried extra codes",
+    # 2026-12-02 用户裁定：差值写法由 "+3.2 pp" 改为生物医药领域惯用的
+    #   「相对改变百分点」百分比写法 "change by 3.2%"——把变化直接显示为百分比。
+    #   数值仍取 85.7 − 82.5 = 3.2（冻结读数，不在绘图时重算）。
+    ax.annotate(f"change by {85.7-82.5:.1f}% = {loose} records answered correctly\n"
+                f"but carried extra codes",
                 xy=(85.7, 1.0), xytext=(87.4, 1.35), fontsize=5, color=NEU_D,
                 ha="center", va="center", linespacing=1.3,
                 arrowprops=dict(arrowstyle="->", color=NEU_M, lw=0.7))
@@ -284,28 +293,50 @@ def fig7(D, M, save_pub, panel_label, clean_axes, chan_color, short):
     gs = fig.add_gridspec(2, 2, height_ratios=[1.0, 1.05], hspace=0.464, wspace=0.30,
                           left=0.105, right=0.985, top=0.90, bottom=0.115)
 
-    # ---------- a · 每格被几个模型答错 ----------
+    # ---------- a · 错误稳定性：稳定错 vs 偶发错（点阵图）----------
+    # 2026-12-03 用户裁定：原「每格被几个模型答错」与 Fig.6c「5 遍全对的模型数」
+    #   是同一变量的正反表述（答错数 = 9 − 全对数），构成完全重复。改用错误稳定性
+    #   分解：把一个模型对一处判断的 5 遍作答拆成「5 遍均错」（稳定错）与
+    #   「部分遍错」（偶发错），按维度看稳定错占比——这是 Fig.7「错误不是随机的」
+    #   主张的直接证据，且与 Fig.6 的错因类型学正交。
+    #   口径：逐遍（cell–repetition），n=784；正文主要终点的 760 条是判断级口径，
+    #   两者不同，图注分别写明。不在绘图时重算统计量，只用派生数据里的 rates。
+    from collections import defaultdict
+    _stab, _occ = defaultdict(int), defaultdict(int)
+    for _v in D["cell_detail"].values():
+        for _r in _v["rates"].values():
+            if _r == 0:
+                _stab[_v["dim"]] += 5
+            elif 0 < _r < 1:
+                _occ[_v["dim"]] += round((1 - _r) * 5)
     axA = ax = fig.add_subplot(gs[0, 0])
-    # 语义色梯度：错得越多的模型数越红
-    dist = {}
-    for v in D["cell_detail"].values():
-        k = n - v["n_models_perfect"]# n_models_wrong
-        dist[k] = dist.get(k, 0) + 1
-    xs = np.arange(n + 1)
-    cols = [NEU_L if k <= 1 else (BLUE_L if k <= 3 else
-                                  (NEU_M if k <= 6 else RED)) for k in xs]
-    ys_ = [dist.get(k, 0) for k in xs]
-    ax.bar(xs, ys_, width=0.74, color=cols, lw=0, zorder=3)
-    for xi, v in zip(xs, ys_):
-        if v >= 8:
-            ax.text(xi, v + 0.7, str(v), ha="center", va="bottom", fontsize=5, color=INK)
-    n_hard = dist.get(n, 0)
-    ax.set_xticks(xs)
-    ax.set_xlabel("Models answering this cell wrongly (out of 9)")
-    ax.set_ylabel("Consensus cells (count)")
-    ax.set_ylim(0, max(ys_) * 1.2)
-    # 2026-11-02 用户裁定：面板说明移入图注，面板内只留 a/b/c/d 标识；显示 a 纵轴线。
-    clean_axes(ax, keep_left=True)
+    _dims = ["P", "E1", "E2", "C", "I", "A", "O"]
+    _s = np.array([_stab[d] for d in _dims], float)
+    _o = np.array([_occ[d] for d in _dims], float)
+    _tot = _s + _o
+    _NDOT = 20                      # 每行 20 点，每点 5%，红蓝正好铺满
+    for _i, _d in enumerate(_dims):
+        _ns = max(1, min(_NDOT - 1, round(_s[_i] / _tot[_i] * _NDOT)))
+        for _j in range(_NDOT):
+            _c = RED if _j < _ns else BLUE_L
+            ax.plot(_j * 5, 6 - _i, "o", ms=5.2, color=_c, zorder=3)
+        ax.text(-6, 6 - _i, _d, ha="right", va="center", fontsize=5.5, color=INK)
+        ax.text(103, 6 - _i, f"n={int(_tot[_i])}", ha="left", va="center",
+                fontsize=5, color=NEU_D)
+    ax.set_xlim(-9, 118)
+    ax.set_ylim(-0.8, 6.8)
+    ax.set_yticks([])
+    ax.set_xticks([0, 25, 50, 75, 100])
+    ax.set_xticklabels(["0%", "25%", "50%", "75%", "100%"], fontsize=5)
+    ax.set_xlabel("Share of wrong answers at the record level (each dot = 5%)",
+                  fontsize=5.5)
+    ax.plot([], [], "o", ms=4.2, color=RED,
+            label="stable (wrong in all 5 repeats)")
+    ax.plot([], [], "o", ms=4.2, color=BLUE_L,
+            label="occasional (wrong in some repeats)")
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, -0.30), ncol=2,
+              fontsize=4.8, frameon=False, handletextpad=0.4, columnspacing=0.8)
+    clean_axes(ax)
 
     # ---------- b · 两两错误 Jaccard ----------
     axB = ax = fig.add_subplot(gs[0, 1])
@@ -372,8 +403,8 @@ def fig7(D, M, save_pub, panel_label, clean_axes, chan_color, short):
         a0 = my - b * mx
         xr = np.linspace(min(xs_), max(xs_), 20)
         ax.plot(xr, a0 + b * xr, color=NEU_D, lw=0.8, ls=(0, (3, 2)), zorder=2)
-    ax.set_xlabel("Human agreement on the gold code (%)")
-    ax.set_ylabel("Models answering wrongly (out of 9)")
+    ax.set_xlabel("Human agreement on the reference code (%)")
+    ax.set_ylabel("LLMs answering wrongly (out of 9)")
     ax.set_ylim(-0.5, n + 0.5)
     # 2026-11-02 用户裁定：显示 c 面板纵轴线。
     clean_axes(ax, keep_left=True)
@@ -393,7 +424,7 @@ def fig7(D, M, save_pub, panel_label, clean_axes, chan_color, short):
                 color=NEU_D)
     ax.set_yticks(ys3)
     ax.set_yticklabels(labs, fontsize=4.6)
-    ax.set_xlabel("Human agreement on the gold code (%)")
+    ax.set_xlabel("Human agreement on the reference code (%)")
     ax.set_xlim(0, 118)
     ax.set_ylim(-0.7, len(hard) - 0.3)
     clean_axes(ax)
@@ -404,7 +435,8 @@ def fig7(D, M, save_pub, panel_label, clean_axes, chan_color, short):
     _r7 = fig.canvas.get_renderer()
     def _x_of(artist):
         return artist.get_window_extent(_r7).x0
-    _x_a = _x_of(axA.yaxis.label)
+    # 2026-12-03：a 面板改为点阵图后无 y 轴标题，标识改对齐最左侧维度标签的左缘
+    _x_a = _x_of(next(t for t in axA.texts if t.get_text() == "P"))
     _x_c = _x_of(axC.yaxis.label)
     _x_ds = next(_x_of(t) for t in axB.get_yticklabels()
                  if "DeepSeek-V4.1-Flash" in t.get_text())
@@ -422,7 +454,7 @@ def fig7(D, M, save_pub, panel_label, clean_axes, chan_color, short):
              panel_ids={axA: "a", axB: "b", axC: "c", axD: "d"},
              exemptions=[{"panels": ["a", "b", "c", "d"],
                           "checks": ["panel-label"],
-                          "reason": "a/c 对齐各自 y 轴标题，b/d 对齐 DeepSeek 左端（用户 2026-11-02）"}])
+                          "reason": "a 对齐最左维度标签、c 对齐 y 轴标题，b/d 对齐 DeepSeek 左端（2026-11-02 用户；a 于 2026-12-03 改点阵图）"}])
 
 # ============================================================
 # Fig.8 · PCNE 迁移臂（外部码表 V9.1）
@@ -450,8 +482,8 @@ def fig8(P, M, save_pub, panel_label, clean_axes, chan_color, short):
     cols = [
         ("format\ncompliance", lambda v: v["format_ok"]),
         ("flow\ncompleted", lambda v: v["flow_ok"]),
-        ("cross-model\nagreement", lambda v: round(v["eco_rate"] / 10)),
-        ("P-segment\nstability", lambda v: round(v["p_main_match"] / 10)),
+        ("LLM–LLM\nagreement", lambda v: round(v["eco_rate"] / 10)),
+        ("P-segment\nagreement", lambda v: round(v["p_main_match"] / 10)),
     ]
     Z = np.zeros((len(keys), len(cols)))
     for i, k in enumerate(keys):
@@ -503,7 +535,7 @@ def fig8(P, M, save_pub, panel_label, clean_axes, chan_color, short):
     ax.set_xticks(xs)
     ax.set_xticklabels([f"T{c}" for c in cids], fontsize=4.6)
     ax.set_xlabel("Case (10 cases in the PCNE arm)")
-    ax.set_ylabel("Modal answer share across 9 models (%)")
+    ax.set_ylabel("Modal answer share across 9 LLMs (%)")
     ax.set_ylim(0, 112)
     # 2026-11-02 用户裁定：显示 b 面板纵轴线。
     clean_axes(ax, keep_left=True)
@@ -694,7 +726,7 @@ def fig1(M, D, P, save_pub, panel_label, clean_axes, chan_color, short, tiny_):
         ("two rating rounds", "139 & 46 raters, blind", BLUE),
         ("per-cell voting", "votes vs designated answers", BLUE),
         ("98 / 7 split", "consensus / disputed", BLUE),
-        ("9 models × 5 repeats", "15 cases × 2 arms", TEAL),
+        ("9 LLMs × 5 repeats", "15 cases × 2 arms", TEAL),
         ("two criteria", "98 + 7 cells scored", NEU_D),
     ]
     rows_y = [(72.0, 26.0), (32.0, 26.0)]
@@ -767,12 +799,12 @@ def fig1(M, D, P, save_pub, panel_label, clean_axes, chan_color, short, tiny_):
     for tick, k in zip(ax.get_yticklabels(), keys):
         tick.set_color(chan_color(k))
     ax.set_xticks([7, 22])
-    ax.set_xticklabels(["arm A\n(manual + workflow + 20 worked cases)",
+    ax.set_xticklabels(["arm A\n(full prompt package)",
                         "arm B\n(codebook only)"], fontsize=4.6)
     ax.axvline(14.5, color="white", lw=1.4)   # A/B 两臂的分界
     ax.tick_params(which="both", length=0, pad=1.5)
     ax.set_xlabel("each cell = 5 repeats × 1 case", fontsize=4.8)
-    ax.set_title("9 models × 15 cases × 5 repeats × 2 conditions = 1,350 sessions",
+    ax.set_title("9 LLMs × 15 cases × 5 repeats × 2 conditions = 1,350 sessions",
                  fontsize=5.0, color=NEU_D, pad=5, loc="left")
     panel_label(ax, "b", dx=-0.20)
 
@@ -780,12 +812,12 @@ def fig1(M, D, P, save_pub, panel_label, clean_axes, chan_color, short, tiny_):
     axC = ax = fig.add_subplot(gs[1, 0])
     ax.set_xlim(0, 100); ax.set_ylim(0, 100); ax.axis("off")
     finds = [
-        ("1", "Accuracy has a ceiling",
-         "69–89% on the 98 consensus cells;\n8 of 9 models inside an 8 pp band", BLUE),
+        ("1", "Accuracy remains below full agreement",
+         "69–89% on the 98 consensus cells;\n8 of 9 LLMs within 8.2 percentage points, the ninth at 69.4%", BLUE),
         ("2", "Difficulty is stratified, not random",
          "A / O easy (89–100%), C and I hardest\n(41–64% / 51–83%)", NEU_D),
         ("3", "Structured output is the decisive constraint",
-         "remove it and 9/9 models × 15 runs = 0/135\nproduced no parseable answer", RED),
+         "remove it and 9/9 LLMs × 15 runs = 0/135\nproduced no parseable answer", RED),
     ]
     y = 92
     for num, t1, t2, c in finds:
@@ -807,13 +839,13 @@ def fig1(M, D, P, save_pub, panel_label, clean_axes, chan_color, short, tiny_):
     ax.set_xlim(0, 100); ax.set_ylim(0, 100); ax.axis("off")
     figs = [
         ("Fig.2", "the reference is itself contested"),
-        ("Fig.3", "nine models, 69–89%"),
+        ("Fig.3", "nine LLMs, eight within 8.2 points"),
         ("Fig.4", "output format is the decisive constraint"),
-        ("Fig.5", "handouts also raise model agreement"),
+        ("Fig.5", "the prompt package also raises LLM agreement"),
         ("Fig.6", "where the wrong answers come from"),
         ("Fig.7", "errors are shared, not random"),
         ("Fig.8", "the pattern survives a codebook swap"),
-        ("Fig.9", "does the manual actually help?"),
+        ("Fig.9", "does the full prompt package help?"),
     ]
     y = 95
     for fno, cap in figs:
@@ -874,12 +906,12 @@ def Blues_cmap():
     for tick, k in zip(ax.get_yticklabels(), keys):
         tick.set_color(chan_color(k))
     ax.set_xticks([7, 22])
-    ax.set_xticklabels(["arm A\n(manual + workflow + 20 worked cases)",
+    ax.set_xticklabels(["arm A\n(full prompt package)",
                         "arm B\n(codebook only)"], fontsize=4.6)
     ax.axvline(14.5, color="white", lw=1.4)   # A/B 两臂的分界
     ax.tick_params(which="both", length=0, pad=1.5)
     ax.set_xlabel("each cell = 5 repeats × 1 case", fontsize=4.8)
-    ax.set_title("9 models × 15 cases × 5 repeats × 2 conditions = 1,350 sessions",
+    ax.set_title("9 LLMs × 15 cases × 5 repeats × 2 conditions = 1,350 sessions",
                  fontsize=5.0, color=NEU_D, pad=5, loc="left")
     panel_label(ax, "b", dx=-0.20)
 
@@ -887,12 +919,12 @@ def Blues_cmap():
     axC = ax = fig.add_subplot(gs[1, 0])
     ax.set_xlim(0, 100); ax.set_ylim(0, 100); ax.axis("off")
     finds = [
-        ("1", "Accuracy has a ceiling",
-         "69–89% on the 98 consensus cells;\n8 of 9 models inside an 8 pp band", BLUE),
+        ("1", "Accuracy remains below full agreement",
+         "69–89% on the 98 consensus cells;\n8 of 9 LLMs within 8.2 percentage points, the ninth at 69.4%", BLUE),
         ("2", "Difficulty is stratified, not random",
          "A / O easy (89–100%), C and I hardest\n(41–64% / 51–83%)", NEU_D),
         ("3", "Structured output is the decisive constraint",
-         "remove it and 9/9 models × 15 runs = 0/135\nproduced no parseable answer", RED),
+         "remove it and 9/9 LLMs × 15 runs = 0/135\nproduced no parseable answer", RED),
     ]
     y = 92
     for num, t1, t2, c in finds:
@@ -914,13 +946,13 @@ def Blues_cmap():
     ax.set_xlim(0, 100); ax.set_ylim(0, 100); ax.axis("off")
     figs = [
         ("Fig.2", "the reference is itself contested"),
-        ("Fig.3", "nine models, 69–89%"),
+        ("Fig.3", "nine LLMs, eight within 8.2 points"),
         ("Fig.4", "output format is the decisive constraint"),
-        ("Fig.5", "handouts also raise model agreement"),
+        ("Fig.5", "the prompt package also raises LLM agreement"),
         ("Fig.6", "where the wrong answers come from"),
         ("Fig.7", "errors are shared, not random"),
         ("Fig.8", "the pattern survives a codebook swap"),
-        ("Fig.9", "does the manual actually help?"),
+        ("Fig.9", "does the full prompt package help?"),
     ]
     y = 95
     for fno, cap in figs:
@@ -985,12 +1017,12 @@ def Blues_cmap():
     for tick, k in zip(ax.get_yticklabels(), keys):
         tick.set_color(chan_color(k))
     ax.set_xticks([7, 22])
-    ax.set_xticklabels(["arm A\n(manual + workflow + 20 worked cases)",
+    ax.set_xticklabels(["arm A\n(full prompt package)",
                         "arm B\n(codebook only)"], fontsize=4.6)
     ax.axvline(14.5, color="white", lw=1.4)   # A/B 两臂的分界
     ax.tick_params(which="both", length=0, pad=1.5)
     ax.set_xlabel("each cell = 5 repeats × 1 case", fontsize=4.8)
-    ax.set_title("9 models × 15 cases × 5 repeats × 2 conditions = 1,350 sessions",
+    ax.set_title("9 LLMs × 15 cases × 5 repeats × 2 conditions = 1,350 sessions",
                  fontsize=5.0, color=NEU_D, pad=5, loc="left")
     panel_label(ax, "b", dx=-0.20)
 
@@ -998,12 +1030,12 @@ def Blues_cmap():
     axC = ax = fig.add_subplot(gs[1, 0])
     ax.set_xlim(0, 100); ax.set_ylim(0, 100); ax.axis("off")
     finds = [
-        ("1", "Accuracy has a ceiling",
-         "69–89% on the 98 consensus cells;\n8 of 9 models inside an 8 pp band", BLUE),
+        ("1", "Accuracy remains below full agreement",
+         "69–89% on the 98 consensus cells;\n8 of 9 LLMs within 8.2 percentage points, the ninth at 69.4%", BLUE),
         ("2", "Difficulty is stratified, not random",
          "A / O easy (89–100%), C and I hardest\n(41–64% / 51–83%)", NEU_D),
         ("3", "Structured output is the decisive constraint",
-         "remove it and 9/9 models × 15 runs = 0/135\nproduced no parseable answer", RED),
+         "remove it and 9/9 LLMs × 15 runs = 0/135\nproduced no parseable answer", RED),
     ]
     y = 92
     for num, t1, t2, c in finds:
@@ -1025,13 +1057,13 @@ def Blues_cmap():
     ax.set_xlim(0, 100); ax.set_ylim(0, 100); ax.axis("off")
     figs = [
         ("Fig.2", "the reference is itself contested"),
-        ("Fig.3", "nine models, 69–89%"),
+        ("Fig.3", "nine LLMs, eight within 8.2 points"),
         ("Fig.4", "output format is the decisive constraint"),
-        ("Fig.5", "handouts also raise model agreement"),
+        ("Fig.5", "the prompt package also raises LLM agreement"),
         ("Fig.6", "where the wrong answers come from"),
         ("Fig.7", "errors are shared, not random"),
         ("Fig.8", "the pattern survives a codebook swap"),
-        ("Fig.9", "does the manual actually help?"),
+        ("Fig.9", "does the full prompt package help?"),
     ]
     y = 95
     for fno, cap in figs:

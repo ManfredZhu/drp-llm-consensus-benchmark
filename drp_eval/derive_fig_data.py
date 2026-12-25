@@ -65,17 +65,26 @@ def build():
 
     # ---------- 逐格层：每格每模型的答对遍数 + 错因 ----------
     # R40教训：每格每模型只有 5 遍 → 「全对」= 5/5，不是 9/9
-    per_model_correct = {}          # model -> {(cid,dim): 答对遍数}
-    per_model_reps = {}             # model -> {(cid,dim): 有效遍数}
-    err_kind = {}                   # model -> Counter{错因}
-    err_kind_by_dim = {}            # (model,dim) -> Counter{错因}
+    # 🔴 两套口径（SAP v1.27）：
+    #   ITT = 所有可回收编码的作答（含 parse_status=partial，共 4,410 格次）
+    #         用于主终点、逐格全对分布、硬格与人类共识相关（Fig. 6c/7a/7c/7d）
+    #   严格 = 仅 parse_status=ok（4,338 格次）
+    #         用于错误类型学与 Jaccard（Fig. 6a/6b/6d、7b）
+    per_model_correct = {}          # model -> {(cid,dim): 答对遍数}（ITT）
+    per_model_reps = {}             # model -> {(cid,dim): 有效遍数}（ITT）
+    per_model_correct_strict = {}   # model -> {(cid,dim): 答对遍数}（严格）
+    per_model_reps_strict = {}      # model -> {(cid,dim): 有效遍数}（严格）
+    err_kind = {}                   # model -> Counter{错因}（严格）
+    err_kind_by_dim = {}            # (model,dim) -> Counter{错因}（严格）
     for m in MODELS:
-        c = Counter(); n = Counter(); ek = Counter(); ekd = defaultdict(Counter)
+        c = Counter(); n = Counter(); cs = Counter(); ns = Counter()
+        ek = Counter(); ekd = defaultdict(Counter)
         for r in load("A", m):
             cid = int(r["case_id"])
             pc = r.get("parsed_codes")
-            if r.get("parse_status") != "ok" or not isinstance(pc, dict):
+            if not isinstance(pc, dict) or not pc:
                 continue
+            strict = r.get("parse_status") == "ok"
             for dim in DIMS:
                 key = (cid, dim)
                 if key not in cons:
@@ -84,6 +93,11 @@ def build():
                 n[key] += 1
                 if s["correct"]:
                     c[key] += 1
+                if not strict:
+                    continue
+                ns[key] += 1
+                if s["correct"]:
+                    cs[key] += 1
                     continue
                 g, a = set(s["gold"]), set(s["ai"])
                 # 🔴 错因判据（R42教训：分类须互斥且穷尽，按优先级顺序判定）
@@ -94,6 +108,8 @@ def build():
                 ekd[dim][kind] += 1
         per_model_correct[m] = dict(c)
         per_model_reps[m] = dict(n)
+        per_model_correct_strict[m] = dict(cs)
+        per_model_reps_strict[m] = dict(ns)
         err_kind[m] = dict(ek)
         err_kind_by_dim[m] = {d: dict(v) for d, v in ekd.items()}
     out["per_model_correct"] = {m: {f"{k[0]}|{k[1]}": v for k, v in per_model_correct[m].items()}
@@ -114,7 +130,7 @@ def build():
         for d, v in err_kind_by_dim[m].items():
             tot_dim[d].update(v)
         strict_fail += sum(err_kind[m].values())
-        scored += sum(per_model_reps[m].values())
+        scored += sum(per_model_reps_strict[m].values())
     # 包含口径：仅对多选维（严格集合相等的口径敏感处）可放宽
     for m in MODELS:
         for r in load("A", m):
@@ -165,8 +181,8 @@ def build():
     # ---------- 跨模型错误共现（Jaccard） ----------
     wrong_sets = {}
     for m in MODELS:
-        wrong_sets[m] = {k for k, v in per_model_correct[m].items()
-                         if v < per_model_reps[m].get(k, 0)}
+        wrong_sets[m] = {k for k, v in per_model_correct_strict[m].items()
+                         if v < per_model_reps_strict[m].get(k, 0)}
     J = {}
     for i, a in enumerate(MODELS):
         for b in MODELS[i + 1:]:
